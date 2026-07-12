@@ -1,0 +1,85 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { api, type User } from '@/lib/api'
+
+const STORAGE_KEY = 'meal-planner-auth'
+
+interface StoredAuth {
+  userId: string
+  username: string
+}
+
+interface AuthContextValue {
+  user: User | null
+  isLoading: boolean
+  login: (username: string, password: string) => Promise<void>
+  register: (username: string, password: string, preferences: string[]) => Promise<void>
+  logout: () => void
+  refreshUser: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined)
+
+function readStoredAuth(): StoredAuth | null {
+  const raw = localStorage.getItem(STORAGE_KEY)
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as StoredAuth
+  } catch {
+    return null
+  }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    const stored = readStoredAuth()
+    if (!stored) {
+      setIsLoading(false)
+      return
+    }
+
+    api
+      .getUser(stored.userId)
+      .then(setUser)
+      .catch(() => localStorage.removeItem(STORAGE_KEY))
+      .finally(() => setIsLoading(false))
+  }, [])
+
+  async function login(username: string, password: string) {
+    const { userId } = await api.login(username, password)
+    const freshUser = await api.getUser(userId)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ userId, username: freshUser.username }))
+    setUser(freshUser)
+  }
+
+  async function register(username: string, password: string, preferences: string[]) {
+    const newUser = await api.register(username, password, preferences)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ userId: newUser._id, username: newUser.username }))
+    setUser(newUser)
+  }
+
+  function logout() {
+    localStorage.removeItem(STORAGE_KEY)
+    setUser(null)
+  }
+
+  async function refreshUser() {
+    if (!user) return
+    const freshUser = await api.getUser(user._id)
+    setUser(freshUser)
+  }
+
+  return (
+    <AuthContext.Provider value={{ user, isLoading, login, register, logout, refreshUser }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider')
+  return ctx
+}

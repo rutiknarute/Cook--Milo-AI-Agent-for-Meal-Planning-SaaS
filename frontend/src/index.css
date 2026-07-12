@@ -1,0 +1,114 @@
+@import url("https://fonts.googleapis.com/css2?family=Karla:ital,wght@0,300..800;1,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap");
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Karla', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Playfair Display', Georgia, serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+}
+
+:root {
+  --radius: 0.85rem;
+
+  /* warm cream paper + terracotta + sage — editorial food-magazine palette */
+  --background: #fbf3e7;
+  --foreground: #241a14;
+  --card: #ffffff;
+  --card-foreground: #241a14;
+  --popover: #ffffff;
+  --popover-foreground: #241a14;
+  --primary: #9a3412;
+  --primary-foreground: #fbf3e7;
+  --secondary: #fceee3;
+  --secondary-foreground: #9a3412;
+  --muted: #f5ebe3;
+  --muted-foreground: #8a7a6d;
+  --accent: #0e7c5a;
+  --accent-foreground: #ffffff;
+  --destructive: #c0392b;
+  --destructive-foreground: #ffffff;
+  --border: #ebddce;
+  --input: #ebddce;
+  --ring: #9a3412;
+}
+
+.dark {
+  --background: #1a130f;
+  --foreground: #f5eae0;
+  --card: #241b15;
+  --card-foreground: #f5eae0;
+  --popover: #241b15;
+  --popover-foreground: #f5eae0;
+  --primary: #f0834f;
+  --primary-foreground: #1a130f;
+  --secondary: #33241c;
+  --secondary-foreground: #f0b48d;
+  --muted: #2e211a;
+  --muted-foreground: #c2ac9e;
+  --accent: #34c48c;
+  --accent-foreground: #0a2318;
+  --destructive: #f1948a;
+  --destructive-foreground: #1a130f;
+  --border: #3a2a21;
+  --input: #3a2a21;
+  --ring: #f0834f;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  /* editorial "eyebrow" label: tracked-out small caps, the recurring signature detail */
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+}
