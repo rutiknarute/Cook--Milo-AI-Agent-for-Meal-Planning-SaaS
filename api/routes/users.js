@@ -54,7 +54,7 @@ router.put('/:id/preferences', asyncHandler(async (req, res) => {
   const updatedUser = await User.findByIdAndUpdate(
     req.params.id,
     { preferences },
-    { new: true }
+    { returnDocument: 'after' }
   ).select('-password');
 
   if (!updatedUser) {

@@ -18,7 +18,7 @@ router.post('/', asyncHandler(async (req, res) => {
     const updatedPlan = await MealPlan.findByIdAndUpdate(
       mealplanId,
       { $push: { meals: meal } },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!updatedPlan) {
@@ -48,7 +48,7 @@ router.delete('/:id/meals/:mealId', asyncHandler(async (req, res) => {
   const mealplan = await MealPlan.findByIdAndUpdate(
     req.params.id,
     { $pull: { meals: { mealId: parseInt(req.params.mealId) } } },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!mealplan) {

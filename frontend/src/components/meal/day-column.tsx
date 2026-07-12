@@ -45,9 +45,11 @@ export function DayColumn({ dayName, dateLabel, meals, onRemove, isToday }: DayC
                 <X className="size-3.5" />
               </button>
             </div>
-            <p className="line-clamp-2 px-2.5 py-2 text-xs font-medium leading-snug text-card-foreground">
-              {meal.name}
-            </p>
+            <div className="px-2.5 py-2">
+              <p className="max-h-9 overflow-hidden text-xs font-medium leading-snug text-card-foreground group-hover:max-h-none group-hover:overflow-visible">
+                {meal.name}
+              </p>
+            </div>
           </div>
         ))}
       </div>
