@@ -4,6 +4,8 @@
 
 Cook is a responsive full-stack meal-planning application for organizing breakfast, lunch, and dinner across the week. Users can create a username-based account, discover recipes, save meals into specific daily slots, manage dietary preferences, and request AI-generated nutrition estimates.
 
+**Live app:** [cook-meal-planner.vercel.app](https://cook-meal-planner.vercel.app)
+
 ## Features
 
 - Username and password authentication with signed JWT sessions
