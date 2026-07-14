@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, LoaderCircle } from 'lucide-react'
+import { ArrowRight, LoaderCircle, LockKeyhole, UserRound } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
 import { AuthLayout } from '@/components/layout/auth-layout'
 import { Button } from '@/components/ui/button'
@@ -31,50 +31,72 @@ export function LoginPage() {
 
   return (
     <AuthLayout>
-      <p className="eyebrow text-accent">Welcome back</p>
-      <h2 className="mt-2 font-heading text-3xl text-foreground">Sign in to your table</h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Pick up your weekly plan right where you left it.
+      <p className="eyebrow text-primary">Welcome back</p>
+      <h2 className="mt-2 text-3xl tracking-[-0.04em] sm:text-4xl">Pick up your plan</h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        Sign in and keep building a week that works for you.
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
+      <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="username">Username</Label>
-          <Input
-            id="username"
-            autoComplete="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
+          <div className="relative">
+            <UserRound className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input
+              id="username"
+              autoComplete="username"
+              placeholder="Your username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'login-error' : undefined}
+              className="pl-11"
+              required
+            />
+          </div>
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
           <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+          <div className="relative">
+            <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <Input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'login-error' : undefined}
+              className="pl-11"
+              required
+            />
+          </div>
         </div>
 
         {error && (
-          <p role="alert" className="text-sm font-medium text-destructive">
+          <p id="login-error" role="alert" className="rounded-xl border border-destructive/20 bg-destructive/8 px-3.5 py-3 text-sm font-medium text-destructive">
             {error}
           </p>
         )}
 
-        <Button type="submit" disabled={isSubmitting} className="mt-2 gap-2">
-          {isSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
-          Sign in
+        <Button type="submit" size="lg" disabled={isSubmitting} className="mt-1 w-full">
+          {isSubmitting ? (
+            <>
+              <LoaderCircle className="size-4 animate-spin" />
+              Signing in
+            </>
+          ) : (
+            <>
+              Sign in
+              <ArrowRight className="size-4" />
+            </>
+          )}
         </Button>
       </form>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        New here?{' '}
-        <Link to="/register" className="font-medium text-primary underline-offset-4 hover:underline">
+        New to Cook?{' '}
+        <Link to="/register" className="inline-flex min-h-10 items-center font-semibold text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
           Create an account
         </Link>
       </p>

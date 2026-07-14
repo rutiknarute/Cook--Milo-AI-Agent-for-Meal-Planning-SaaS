@@ -1,31 +1,46 @@
-# Deploying "cook" to Render
+# Deploying Cook to Vercel
 
-Everything is pushed to **github.com/monishpatalay/cook**. This last part happens in your browser — Render needs your account.
+This repository is configured as one Vercel project: Vite produces the static React frontend and `api/index.js` exposes the Express API as a Node.js Function.
 
-## 1. Create the Render service
+## Required production environment
 
-1. Go to [dashboard.render.com](https://dashboard.render.com) and sign in (GitHub login is easiest since the repo is already there).
-2. Click **New +** → **Blueprint**.
-3. Connect the `monishpatalay/cook` repo. Render will detect `render.yaml` automatically and propose one web service: `cook-meal-planner`.
-4. Click **Apply**.
+Set these in the Vercel project. Never add their values to Git:
 
-## 2. Set the two secrets
+| Key | Purpose |
+| --- | --- |
+| `MONGODB_URI` | MongoDB Atlas connection string |
+| `AUTH_SECRET` | Random secret of at least 32 characters for signed sessions |
+| `OPENROUTER_API_KEY` | Server-side AI nutrition access |
+| `OPENROUTER_MODEL` | `meta-llama/llama-3.3-70b-instruct` unless intentionally changed |
+| `SPOONACULAR_API_KEY` | Recipe search access |
+| `APP_URL` | Final production URL |
+| `PLANNER_PLUS_AVAILABLE` | Keep `false` until the paid features launch |
 
-`render.yaml` deliberately leaves these blank (`sync: false`) so no secret ever sits in the repo. Render will prompt for them during setup — or set them after, under the service's **Environment** tab:
+Stripe variables are optional while Planner Plus is unavailable. Before billing launches, add `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and `STRIPE_PLUS_PRICE_ID`, then point the Stripe webhook to `https://YOUR-DOMAIN/api/subscriptions/webhook`.
 
-| Key | Value |
-|---|---|
-| `MONGODB_URI` | Your Atlas connection string (the one already in your local `.env`) |
-| `SPOONACULAR_API_KEY` | Your Spoonacular key (also already in your local `.env`) |
+## CLI release
 
-Copy them from your local `.env` file — don't retype from memory.
+```bash
+vercel link
+vercel env add MONGODB_URI production --sensitive
+vercel env add AUTH_SECRET production --sensitive
+vercel env add OPENROUTER_API_KEY production --sensitive
+vercel env add OPENROUTER_MODEL production
+vercel env add SPOONACULAR_API_KEY production --sensitive
+vercel env add PLANNER_PLUS_AVAILABLE production
+vercel pull --yes --environment=production
+vercel build --prod
+vercel deploy --prebuilt --prod
+```
 
-## 3. Deploy
+After the first production deployment, set `APP_URL` to the resulting HTTPS URL and redeploy. Connecting `rutiknarute/cook` in the Vercel project enables automatic deployments from GitHub.
 
-Render runs `npm run build` (builds the React frontend into `frontend/dist`), then `npm start` (`node app.js`, which now also serves that build). First deploy takes a few minutes. When it's done, Render gives you a URL like `https://cook-meal-planner.onrender.com` — that's the live app, frontend and API on the same origin.
+## Production checks
 
-## Notes
+- Open `/`, `/login`, and `/register` directly to confirm SPA rewrites.
+- Confirm an unauthenticated protected `/api/*` request returns `401`.
+- Create a test account, sign in, and load the weekly plan.
+- Confirm Vercel runtime logs have no database or function errors.
+- MongoDB Atlas must allow connections from Vercel's dynamic egress addresses.
 
-- **Free tier spins down when idle** — the first request after a quiet period takes ~30-50s to wake up. Normal for Render's free plan, not a bug.
-- **Atlas network access**: if the deploy connects but requests to `/api/*` time out, check Atlas → Network Access → make sure `0.0.0.0/0` (allow from anywhere) is added, since Render's IPs aren't static.
-- **Redeploys**: every `git push` to `main` auto-redeploys (Render watches the repo). Data now persists in Atlas across every redeploy — that was the whole point of this migration.
+Nutrition values are estimates for a typical serving. Keep the application notice visible and do not present them as medical advice.

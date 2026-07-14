@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, LoaderCircle } from 'lucide-react'
+import { ArrowRight, Check, LoaderCircle, LockKeyhole, UserRound } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
 import { AuthLayout } from '@/components/layout/auth-layout'
 import { Button } from '@/components/ui/button'
@@ -19,10 +19,12 @@ export function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   function toggleDiet(diet: string) {
-    setPreferences((prev) => (prev.includes(diet) ? prev.filter((d) => d !== diet) : [...prev, diet]))
+    setPreferences((current) =>
+      current.includes(diet) ? current.filter((item) => item !== diet) : [...current, diet],
+    )
   }
 
-  async function handleSubmit(event: FormEvent) {
+  async function createAccount(event: FormEvent) {
     event.preventDefault()
     setError(null)
     setIsSubmitting(true)
@@ -38,32 +40,63 @@ export function RegisterPage() {
 
   return (
     <AuthLayout>
-      <p className="eyebrow text-accent">Set your table</p>
-      <h2 className="mt-2 font-heading text-3xl text-foreground">Create your account</h2>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Tell us how you eat — we'll filter every search to match.
+      <p className="eyebrow text-primary">Create your account</p>
+      <h2 className="mt-2 text-3xl tracking-[-0.04em] sm:text-4xl">Start planning simply</h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        Get started with just a personal username and password.
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="username">Username</Label>
-          <Input id="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+      <form onSubmit={createAccount} className="mt-7 flex flex-col gap-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="username">Username</Label>
+            <div className="relative">
+              <UserRound className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                id="username"
+                autoComplete="username"
+                minLength={3}
+                maxLength={30}
+                placeholder="Choose your username"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                className="pl-11"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'register-error username-help' : 'username-help'}
+                required
+              />
+            </div>
+            <p id="username-help" className="text-xs text-muted-foreground">Use 3–30 characters. You will use this to sign in.</p>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="password">Password</Label>
+            <div className="relative">
+              <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <Input
+                id="password"
+                type="password"
+                autoComplete="new-password"
+                maxLength={72}
+                minLength={8}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="pl-11"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'register-error password-help' : 'password-help'}
+                required
+              />
+            </div>
+            <p id="password-help" className="text-xs text-muted-foreground">Use at least 8 characters.</p>
+          </div>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <Label>Dietary preferences</Label>
-          <div className="flex flex-wrap gap-2">
+        <fieldset>
+          <legend className="text-sm font-medium text-foreground">
+            Dietary preferences <span className="font-normal text-muted-foreground">(optional)</span>
+          </legend>
+          <p className="mt-1 text-xs text-muted-foreground">You can change these later in your food profile.</p>
+          <div className="mt-3 flex max-h-36 flex-wrap gap-2 overflow-y-auto pr-1">
             {DIET_OPTIONS.map((diet) => {
               const selected = preferences.includes(diet)
               return (
@@ -73,36 +106,33 @@ export function RegisterPage() {
                   onClick={() => toggleDiet(diet)}
                   aria-pressed={selected}
                   className={cn(
-                    'rounded-full border px-3 py-1.5 text-sm font-medium transition-colors',
+                    'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring',
                     selected
                       ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-border bg-transparent text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                      : 'border-border bg-background text-muted-foreground hover:border-primary/30 hover:text-foreground',
                   )}
                 >
+                  {selected && <Check className="size-3.5" aria-hidden="true" />}
                   {diet}
                 </button>
               )
             })}
           </div>
-        </div>
+        </fieldset>
 
         {error && (
-          <p role="alert" className="text-sm font-medium text-destructive">
+          <p id="register-error" role="alert" className="rounded-xl border border-destructive/20 bg-destructive/8 px-3.5 py-3 text-sm font-medium text-destructive">
             {error}
           </p>
         )}
 
-        <Button type="submit" disabled={isSubmitting} className="mt-2 gap-2">
-          {isSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
-          Create account
+        <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
+          {isSubmitting ? <><LoaderCircle className="size-4 animate-spin" />Creating account</> : <>Create account<ArrowRight className="size-4" /></>}
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        Already have an account?{' '}
-        <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline">
-          Sign in
-        </Link>
+      <p className="mt-5 text-center text-sm text-muted-foreground">
+        Already have an account? <Link to="/login" className="inline-flex min-h-10 items-center font-semibold text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring">Sign in</Link>
       </p>
     </AuthLayout>
   )

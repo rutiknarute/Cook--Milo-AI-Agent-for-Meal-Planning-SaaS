@@ -13,7 +13,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <AuthProvider>
           <App />
-          <Toaster position="bottom-right" />
+          <Toaster position="bottom-right" mobileOffset={{ bottom: 92, left: 16, right: 16 }} />
         </AuthProvider>
       </BrowserRouter>
     </ThemeProvider>

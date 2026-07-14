@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { api, type User } from '@/lib/api'
 
 const STORAGE_KEY = 'meal-planner-auth'
@@ -6,6 +6,7 @@ const STORAGE_KEY = 'meal-planner-auth'
 interface StoredAuth {
   userId: string
   username: string
+  token: string
 }
 
 interface AuthContextValue {
@@ -23,7 +24,8 @@ function readStoredAuth(): StoredAuth | null {
   const raw = localStorage.getItem(STORAGE_KEY)
   if (!raw) return null
   try {
-    return JSON.parse(raw) as StoredAuth
+    const value = JSON.parse(raw) as StoredAuth
+    return value.userId && value.token ? value : null
   } catch {
     return null
   }
@@ -32,6 +34,7 @@ function readStoredAuth(): StoredAuth | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const userId = user?._id
 
   useEffect(() => {
     const stored = readStoredAuth()
@@ -48,15 +51,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   async function login(username: string, password: string) {
-    const { userId } = await api.login(username, password)
+    const { userId, token } = await api.login(username, password)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ userId, username, token }))
     const freshUser = await api.getUser(userId)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ userId, username: freshUser.username }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ userId, username: freshUser.username, token }))
     setUser(freshUser)
   }
 
   async function register(username: string, password: string, preferences: string[]) {
-    const newUser = await api.register(username, password, preferences)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ userId: newUser._id, username: newUser.username }))
+    const { user: newUser, token } = await api.register(username, password, preferences)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ userId: newUser._id, username: newUser.username, token }))
     setUser(newUser)
   }
 
@@ -65,11 +69,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }
 
-  async function refreshUser() {
-    if (!user) return
-    const freshUser = await api.getUser(user._id)
+  const refreshUser = useCallback(async () => {
+    if (!userId) return
+    const freshUser = await api.getUser(userId)
     setUser(freshUser)
-  }
+  }, [userId])
 
   return (
     <AuthContext.Provider value={{ user, isLoading, login, register, logout, refreshUser }}>

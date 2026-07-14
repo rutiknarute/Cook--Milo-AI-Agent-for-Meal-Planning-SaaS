@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
-import { UtensilsCrossed } from 'lucide-react'
+import { Leaf } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { NutritionDialog } from '@/components/meal/nutrition-dialog'
 import { cn } from '@/lib/utils'
 
 interface MealCardProps {
+  mealId?: number
   name: string
   image?: string
   diets?: string[]
@@ -11,46 +13,49 @@ interface MealCardProps {
   className?: string
 }
 
-export function MealCard({ name, image, diets = [], footer, className }: MealCardProps) {
+export function MealCard({ mealId, name, image, diets = [], footer, className }: MealCardProps) {
   return (
-    <div
+    <article
       className={cn(
-        'group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/5',
+        'group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/20 hover:shadow-soft',
         className,
       )}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+      <div className="relative aspect-[16/10] overflow-hidden bg-muted">
         {image ? (
           <img
             src={image}
             alt={name}
             loading="lazy"
-            width={312}
-            height={231}
-            className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+            width={480}
+            height={300}
+            className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.035]"
           />
         ) : (
-          <div className="flex size-full items-center justify-center text-muted-foreground">
-            <UtensilsCrossed className="size-8" />
+          <div className="flex size-full items-center justify-center text-primary/60">
+            <Leaf className="size-9" aria-hidden="true" />
           </div>
         )}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/20 to-transparent" aria-hidden="true" />
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
-        <h3 className="font-heading text-base leading-snug text-card-foreground">{name}</h3>
+        <h3 className="line-clamp-2 min-h-[2.75rem] text-base leading-snug text-card-foreground">{name}</h3>
 
         {diets.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {diets.slice(0, 3).map((diet) => (
-              <Badge key={diet} variant="secondary" className="rounded-full font-normal capitalize">
+              <Badge key={diet} variant="secondary" className="capitalize">
                 {diet}
               </Badge>
             ))}
           </div>
         )}
 
+        {mealId && <NutritionDialog mealId={mealId} name={name} diets={diets} />}
+
         {footer && <div className="mt-auto pt-1">{footer}</div>}
       </div>
-    </div>
+    </article>
   )
 }
