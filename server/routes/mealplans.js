@@ -1,13 +1,33 @@
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import MealPlan from '../../db/models/MealPlan.js';
+import User from '../../db/models/User.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 import { requireAuth, requireSelf } from '../middleware/requireAuth.js';
+import { buildDailyNutritionSummary } from '../services/nutritionSummary.js';
 
 const router = express.Router();
 const MEAL_TYPES = new Set(['breakfast', 'lunch', 'dinner']);
+const MEAL_SOURCES = new Set(['spoonacular', 'themealdb', 'custom', 'ai']);
 
 router.use(requireAuth);
+
+// Calculate all seven daily totals from cached meal estimates. Any uncached
+// meals are estimated together in one LLM request and then cached.
+router.get('/nutrition-summary/:userId', requireSelf, asyncHandler(async (req, res) => {
+  const week = Number(req.query.week ?? 1);
+  if (!Number.isInteger(week) || week < 1 || week > 52) {
+    return res.status(400).json({ message: 'Week must be between 1 and 52' });
+  }
+
+  const [user, mealPlan] = await Promise.all([
+    User.findById(req.params.userId),
+    MealPlan.findOne({ user_id: req.params.userId, week })
+  ]);
+  if (!user) return res.status(404).json({ message: 'User not found' });
+
+  res.json(await buildDailyNutritionSummary({ user, mealPlan }));
+}));
 
 // Get all meal plans for a user
 router.get('/:userId', requireSelf, asyncHandler(async (req, res) => {
@@ -30,11 +50,15 @@ router.post('/', asyncHandler(async (req, res) => {
   if (!MEAL_TYPES.has(mealType)) {
     return res.status(400).json({ message: 'mealType must be breakfast, lunch, or dinner' });
   }
+  if (meal.source && !MEAL_SOURCES.has(meal.source)) {
+    return res.status(400).json({ message: 'Unknown meal source' });
+  }
 
   const mealEntry = {
     ...meal,
     entryId: randomUUID(),
-    mealType
+    mealType,
+    source: meal.source ?? 'spoonacular'
   };
 
   if (mealplanId) {

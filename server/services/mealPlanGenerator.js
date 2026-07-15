@@ -65,7 +65,7 @@ function cleanText(value, label, maxLength) {
   return value.trim();
 }
 
-function normalizePlan(value) {
+export function normalizePlan(value) {
   if (!value || typeof value !== 'object' || !Array.isArray(value.days) || value.days.length !== 7) {
     throw new PlanGeneratorError('The generated plan was incomplete.');
   }

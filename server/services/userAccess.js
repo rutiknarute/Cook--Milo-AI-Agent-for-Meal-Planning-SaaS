@@ -9,6 +9,11 @@ export function isPlannerPlusAvailable() {
   return process.env.PLANNER_PLUS_AVAILABLE === 'true';
 }
 
+export function isMiloPreviewAvailable() {
+  if (process.env.NODE_ENV !== 'production') return true;
+  return process.env.MILO_PREVIEW_AVAILABLE === 'true';
+}
+
 export function serializeUser(user) {
   const value = typeof user.toObject === 'function' ? user.toObject() : user;
   const joinedAt = value.createdAt ?? value._id?.getTimestamp?.() ?? null;
@@ -24,8 +29,10 @@ export function serializeUser(user) {
     username: value.username,
     joinedAt,
     preferences: value.preferences ?? [],
+    healthProfile: value.healthProfile ?? null,
     subscription,
     hasPlusAccess: hasPlusAccess({ subscription }),
-    plannerPlusAvailable: isPlannerPlusAvailable()
+    plannerPlusAvailable: isPlannerPlusAvailable(),
+    miloPreviewAvailable: isMiloPreviewAvailable()
   };
 }

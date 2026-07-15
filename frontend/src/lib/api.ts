@@ -2,11 +2,22 @@ import type { MealType } from '@/lib/meal-types'
 
 const API_BASE = '/api'
 
+export type WeightUnit = 'kg' | 'lb'
+export type RecipeProvider = 'spoonacular' | 'themealdb'
+export type MealSource = RecipeProvider | 'custom' | 'ai'
+
+export interface HealthProfile {
+  age: number
+  weight: { value: number; unit: WeightUnit }
+  height: { feet: number; inches: number }
+}
+
 export interface User {
   _id: string
   username: string
   joinedAt: string | null
   preferences: string[]
+  healthProfile: HealthProfile | null
   subscription: {
     plan: 'free' | 'plus'
     status: 'inactive' | 'active' | 'trialing' | 'past_due' | 'canceled'
@@ -15,6 +26,7 @@ export interface User {
   }
   hasPlusAccess: boolean
   plannerPlusAvailable: boolean
+  miloPreviewAvailable: boolean
 }
 
 export interface Meal {
@@ -25,7 +37,7 @@ export interface Meal {
   image: string
   day?: string
   mealType?: MealType
-  source?: 'spoonacular' | 'custom' | 'ai'
+  source?: MealSource
   description?: string
   ingredients?: string[]
   estimatedCalories?: number
@@ -38,14 +50,27 @@ export interface MealPlan {
   meals: Meal[]
 }
 
-export interface SpoonacularResult {
+export interface RecipeSearchResult {
   id: number
   title: string
   image: string
+  source: RecipeProvider
+}
+
+export interface ThemeMealDetails extends RecipeSearchResult {
+  source: 'themealdb'
+  category: string
+  area: string
+  instructions: string
+  ingredients: string[]
+  tags: string[]
+  sourceUrl: string
+  videoUrl: string
 }
 
 export interface NutritionEstimate {
   mealId?: number
+  source?: MealSource
   mealName: string
   servingDescription: string
   calories: number
@@ -59,6 +84,36 @@ export interface NutritionEstimate {
   summary: string
   estimatedAt: string
   cached: boolean
+}
+
+export interface NutritionTotals {
+  calories: number
+  proteinGrams: number
+  carbsGrams: number
+  fatGrams: number
+  fiberGrams: number
+  sugarGrams: number
+  sodiumMg: number
+}
+
+export interface DailyNutritionSummary {
+  day: string
+  mealCount: number
+  logicEstimateCount: number
+  totals: NutritionTotals
+  calorieProgressPercent: number
+  status: 'empty' | 'building' | 'on_track' | 'over_reference'
+}
+
+export interface WeeklyNutritionSummary {
+  mealPlanId: string | null
+  week: number
+  targets: Omit<NutritionTotals, 'sugarGrams'> & {
+    personalized: boolean
+    basis: string
+  }
+  days: DailyNutritionSummary[]
+  generatedAt: string
 }
 
 export interface GeneratedMeal {
@@ -78,6 +133,21 @@ export interface GeneratedPlan {
   title: string
   overview: string
   days: GeneratedDay[]
+}
+
+export interface MiloMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface MiloReply {
+  status: 'needs_input' | 'plan_ready'
+  message: string
+  questions: string[]
+  plan: GeneratedPlan | null
+  draftId: string | null
+  model: string
 }
 
 class ApiError extends Error {}
@@ -112,10 +182,15 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  register(username: string, password: string, preferences: string[] = []) {
+  register(
+    username: string,
+    password: string,
+    preferences: string[],
+    healthProfile: HealthProfile,
+  ) {
     return request<{ user: User; token: string }>('/users/register', {
       method: 'POST',
-      body: JSON.stringify({ username, password, preferences }),
+      body: JSON.stringify({ username, password, preferences, healthProfile }),
     })
   },
 
@@ -141,6 +216,10 @@ export const api = {
     return request<MealPlan[]>(`/mealplans/${userId}`)
   },
 
+  getNutritionSummary(userId: string, week = 1) {
+    return request<WeeklyNutritionSummary>(`/mealplans/nutrition-summary/${userId}?week=${week}`)
+  },
+
   addMeal(params: { userId: string; week: number; meal: Meal; mealplanId?: string }) {
     return request<MealPlan>('/mealplans', {
       method: 'POST',
@@ -159,17 +238,47 @@ export const api = {
   },
 
   searchMeals(userId: string, query: string) {
-    return request<SpoonacularResult[]>(`/meals/search?query=${encodeURIComponent(query)}`, {
+    return request<RecipeSearchResult[]>(`/meals/search?query=${encodeURIComponent(query)}`, {
       headers: { user_id: String(userId) },
     })
   },
 
-  getMealNutrition(userId: string, meal: Pick<Meal, 'mealId' | 'name' | 'diets'>) {
+  getMealNutrition(userId: string, meal: Pick<Meal, 'mealId' | 'name' | 'diets' | 'source'>) {
     return request<NutritionEstimate>('/meals/nutrition', {
       method: 'POST',
       headers: { user_id: String(userId) },
-      body: JSON.stringify({ mealId: meal.mealId, name: meal.name, diets: meal.diets }),
+      body: JSON.stringify({ mealId: meal.mealId, name: meal.name, diets: meal.diets, source: meal.source }),
     })
+  },
+
+  getThemeMealById(mealId: number) {
+    return request<ThemeMealDetails>(`/meals/themealdb/lookup/${mealId}`)
+  },
+
+  getRandomThemeMeal() {
+    return request<ThemeMealDetails>('/meals/themealdb/random')
+  },
+
+  getThemeMealCategories() {
+    return request<Array<Record<string, string>>>('/meals/themealdb/categories')
+  },
+
+  listThemeMealValues(type: 'categories' | 'areas' | 'ingredients') {
+    return request<Array<Record<string, string>>>(`/meals/themealdb/list/${type}`)
+  },
+
+  filterThemeMeals(filter: { ingredient?: string; category?: string; area?: string }) {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(filter)) {
+      if (value) params.set(key, value)
+    }
+    return request<RecipeSearchResult[]>(`/meals/themealdb/filter?${params}`)
+  },
+
+  searchThemeMealsByFirstLetter(letter: string) {
+    return request<RecipeSearchResult[]>(
+      `/meals/themealdb/first-letter?letter=${encodeURIComponent(letter)}`,
+    )
   },
 
   createSubscriptionCheckout(userId: string) {
@@ -194,6 +303,31 @@ export const api = {
     return request<{ plan: GeneratedPlan; model: string }>('/planner/generate', {
       method: 'POST',
       body: JSON.stringify({ userId, request: requestText, diets }),
+    })
+  },
+
+  chatWithMilo(params: {
+    messages: Array<Pick<MiloMessage, 'role' | 'content'>>
+    diets: string[]
+    action?: 'chat' | 'revise' | 'regenerate'
+    draftId?: string | null
+  }) {
+    return request<MiloReply>('/planner/milo/chat', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    })
+  },
+
+  approveMiloDraft(draftId: string, selectedSlots: string[], week = 1) {
+    return request<{ mealPlan: MealPlan; addedCount: number }>(`/planner/milo/${draftId}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ selectedSlots, week }),
+    })
+  },
+
+  clearMiloDraft(draftId: string) {
+    return request<{ cleared: boolean }>(`/planner/milo/${draftId}`, {
+      method: 'DELETE',
     })
   },
 

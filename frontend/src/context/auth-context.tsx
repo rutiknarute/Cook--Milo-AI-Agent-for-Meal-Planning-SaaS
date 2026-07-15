@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { api, type User } from '@/lib/api'
+import { api, type HealthProfile, type User } from '@/lib/api'
 
 const STORAGE_KEY = 'meal-planner-auth'
 
@@ -13,7 +13,12 @@ interface AuthContextValue {
   user: User | null
   isLoading: boolean
   login: (username: string, password: string) => Promise<void>
-  register: (username: string, password: string, preferences: string[]) => Promise<void>
+  register: (
+    username: string,
+    password: string,
+    preferences: string[],
+    healthProfile: HealthProfile,
+  ) => Promise<void>
   logout: () => void
   refreshUser: () => Promise<void>
 }
@@ -58,8 +63,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(freshUser)
   }
 
-  async function register(username: string, password: string, preferences: string[]) {
-    const { user: newUser, token } = await api.register(username, password, preferences)
+  async function register(
+    username: string,
+    password: string,
+    preferences: string[],
+    healthProfile: HealthProfile,
+  ) {
+    const { user: newUser, token } = await api.register(username, password, preferences, healthProfile)
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ userId: newUser._id, username: newUser.username, token }))
     setUser(newUser)
   }

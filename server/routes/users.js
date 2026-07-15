@@ -8,6 +8,13 @@ import { issueAuthToken, requireAuth, requireSelf } from '../middleware/requireA
 
 const router = express.Router();
 const SALT_ROUNDS = 10;
+const HEALTH_RANGES = {
+  age: { min: 13, max: 120 },
+  kg: { min: 25, max: 350 },
+  lb: { min: 55, max: 772 },
+  feet: { min: 3, max: 8 },
+  inches: { min: 0, max: 11 }
+};
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,
@@ -16,10 +23,35 @@ const authLimiter = rateLimit({
   message: { message: 'Too many account attempts. Please try again later.' }
 });
 
+function integerInRange(value, { min, max }) {
+  const numericValue = Number(value);
+  return Number.isInteger(numericValue) && numericValue >= min && numericValue <= max
+    ? numericValue
+    : null;
+}
+
+function parseHealthProfile(value) {
+  const unit = value?.weight?.unit;
+  const age = integerInRange(value?.age, HEALTH_RANGES.age);
+  const weightValue = unit === 'kg' || unit === 'lb'
+    ? integerInRange(value?.weight?.value, HEALTH_RANGES[unit])
+    : null;
+  const feet = integerInRange(value?.height?.feet, HEALTH_RANGES.feet);
+  const inches = integerInRange(value?.height?.inches, HEALTH_RANGES.inches);
+
+  if (age === null || weightValue === null || feet === null || inches === null) return null;
+  return {
+    age,
+    weight: { value: weightValue, unit },
+    height: { feet, inches }
+  };
+}
+
 // Register a new user with a unique username and password.
 router.post('/register', authLimiter, asyncHandler(async (req, res) => {
   const { username, password, preferences } = req.body;
   const normalizedUsername = typeof username === 'string' ? username.trim() : '';
+  const healthProfile = parseHealthProfile(req.body?.healthProfile);
 
   if (!normalizedUsername || typeof password !== 'string') {
     return res.status(400).json({ message: 'Username and password are required' });
@@ -29,6 +61,11 @@ router.post('/register', authLimiter, asyncHandler(async (req, res) => {
   }
   if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
     return res.status(400).json({ message: 'Password must be between 8 and 72 bytes' });
+  }
+  if (!healthProfile) {
+    return res.status(400).json({
+      message: 'Choose a valid age, weight, weight unit, and height to create your account'
+    });
   }
 
   const existingUser = await User.findOne({ username: normalizedUsername });
@@ -40,7 +77,8 @@ router.post('/register', authLimiter, asyncHandler(async (req, res) => {
   const newUser = await User.create({
     username: normalizedUsername,
     password: hashedPassword,
-    preferences: Array.isArray(preferences) ? preferences.slice(0, 12) : []
+    preferences: Array.isArray(preferences) ? preferences.slice(0, 12) : [],
+    healthProfile
   });
 
   res.status(201).json({ user: serializeUser(newUser), token: issueAuthToken(newUser._id) });

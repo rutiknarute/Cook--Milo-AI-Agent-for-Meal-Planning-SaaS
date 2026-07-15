@@ -15,7 +15,7 @@ import {
 const NAV_ITEMS = [
   { to: '/', label: 'Weekly plan', mobileLabel: 'Plan', icon: CalendarDays, end: true },
   { to: '/search', label: 'Discover meals', mobileLabel: 'Discover', icon: Search, end: false },
-  { to: '/planner', label: 'Smart planner', mobileLabel: 'AI planner', icon: Bot, end: false },
+  { to: '/planner', label: 'Milo assistant', mobileLabel: 'Milo', icon: Bot, end: false },
   { to: '/preferences', label: 'Food preferences', mobileLabel: 'Food profile', icon: SlidersHorizontal, end: false },
 ]
 
@@ -126,9 +126,9 @@ export function AppShell() {
         </nav>
 
         <div className="mt-auto">
-          <Link to={user?.plannerPlusAvailable && user?.hasPlusAccess ? '/planner' : '/subscription'} className="mb-4 block rounded-2xl bg-secondary/70 p-4 transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring">
-            <div className="flex items-center gap-2 text-xs font-semibold text-secondary-foreground">{user?.plannerPlusAvailable && user?.hasPlusAccess ? <Bot className="size-4 text-primary" /> : <Crown className="size-4 text-primary" />}{user?.plannerPlusAvailable && user?.hasPlusAccess ? 'Your AI planner is ready' : 'Planner Plus is coming soon'}</div>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{user?.plannerPlusAvailable && user?.hasPlusAccess ? 'Create and approve a personalized week.' : 'We are building custom meals and AI planning.'}</p>
+          <Link to={user?.miloPreviewAvailable ? '/planner' : '/subscription'} className="mb-4 block rounded-2xl bg-secondary/70 p-4 transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring">
+            <div className="flex items-center gap-2 text-xs font-semibold text-secondary-foreground">{user?.miloPreviewAvailable ? <Bot className="size-4 text-primary" /> : <Crown className="size-4 text-primary" />}{user?.miloPreviewAvailable ? 'Milo is ready to test' : 'Planner Plus is coming soon'}</div>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{user?.miloPreviewAvailable ? 'Chat, review, regenerate, and approve.' : 'We are building custom meals and AI planning.'}</p>
           </Link>
           <AccountMenu />
         </div>

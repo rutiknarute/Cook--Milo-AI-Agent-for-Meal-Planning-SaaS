@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarCheck2, ChefHat, Leaf, Plus, SlidersHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/context/auth-context'
-import { api, type Meal, type MealPlan } from '@/lib/api'
+import { api, type DailyNutritionSummary, type Meal, type MealPlan, type WeeklyNutritionSummary } from '@/lib/api'
 import { getCurrentWeekDays, type WeekDay } from '@/lib/week'
 import { DayColumn } from '@/components/meal/day-column'
 import { Button } from '@/components/ui/button'
@@ -16,9 +16,23 @@ interface WeekGridProps {
   weekDays: WeekDay[]
   mealsByDay: Record<string, Meal[]>
   onRemove: (meal: Meal) => void
+  nutritionByDay: Record<string, DailyNutritionSummary>
+  nutritionTargets?: WeeklyNutritionSummary['targets']
+  isNutritionLoading: boolean
+  nutritionError: string | null
+  onNutritionRetry: () => void
 }
 
-function WeekGrid({ weekDays, mealsByDay, onRemove }: WeekGridProps) {
+function WeekGrid({
+  weekDays,
+  mealsByDay,
+  onRemove,
+  nutritionByDay,
+  nutritionTargets,
+  isNutritionLoading,
+  nutritionError,
+  onNutritionRetry,
+}: WeekGridProps) {
   const [expandedDay, setExpandedDay] = useState<WeekDay['dayName'] | null>(null)
 
   return (
@@ -31,6 +45,11 @@ function WeekGrid({ weekDays, mealsByDay, onRemove }: WeekGridProps) {
             isToday={isToday}
             meals={mealsByDay[dayName]}
             onRemove={onRemove}
+            nutritionSummary={nutritionByDay[dayName]}
+            nutritionTargets={nutritionTargets}
+            isNutritionLoading={isNutritionLoading}
+            nutritionError={nutritionError}
+            onNutritionRetry={onNutritionRetry}
             isMobileExpanded={expandedDay === dayName}
             onMobileToggle={() => setExpandedDay((current) => (current === dayName ? null : dayName))}
           />
@@ -43,8 +62,24 @@ function WeekGrid({ weekDays, mealsByDay, onRemove }: WeekGridProps) {
 export function DashboardPage() {
   const { user } = useAuth()
   const [mealPlan, setMealPlan] = useState<MealPlan | null>(null)
+  const [nutritionSummary, setNutritionSummary] = useState<WeeklyNutritionSummary | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [isNutritionLoading, setIsNutritionLoading] = useState(true)
+  const [nutritionError, setNutritionError] = useState<string | null>(null)
   const weekDays = useMemo(() => getCurrentWeekDays(), [])
+
+  const refreshNutritionSummary = useCallback(async () => {
+    if (!user) return
+    setIsNutritionLoading(true)
+    setNutritionError(null)
+    try {
+      setNutritionSummary(await api.getNutritionSummary(user._id, CURRENT_WEEK))
+    } catch (error) {
+      setNutritionError(error instanceof Error ? error.message : 'Could not calculate daily nutrition')
+    } finally {
+      setIsNutritionLoading(false)
+    }
+  }, [user])
 
   useEffect(() => {
     if (!user) return
@@ -54,6 +89,10 @@ export function DashboardPage() {
       .then((plans) => setMealPlan(plans.find((plan) => plan.week === CURRENT_WEEK) ?? null))
       .finally(() => setIsLoading(false))
   }, [user])
+
+  useEffect(() => {
+    void refreshNutritionSummary()
+  }, [refreshNutritionSummary])
 
   const mealsByDay = useMemo(() => {
     const grouped: Record<string, Meal[]> = {}
@@ -65,6 +104,11 @@ export function DashboardPage() {
     return grouped
   }, [mealPlan, weekDays])
 
+  const nutritionByDay = useMemo(
+    () => Object.fromEntries((nutritionSummary?.days ?? []).map((day) => [day.day, day])),
+    [nutritionSummary],
+  )
+
   async function handleRemove(meal: Meal) {
     if (!mealPlan) return
     const previous = mealPlan
@@ -75,7 +119,9 @@ export function DashboardPage() {
       ),
     })
     try {
-      await api.removeMeal(mealPlan._id, meal)
+      const updatedPlan = await api.removeMeal(mealPlan._id, meal)
+      setMealPlan(updatedPlan)
+      await refreshNutritionSummary()
     } catch {
       setMealPlan(previous)
       toast.error('Could not remove that meal — please try again.')
@@ -196,7 +242,16 @@ export function DashboardPage() {
                 </Button>
               </div>
             )}
-            <WeekGrid weekDays={weekDays} mealsByDay={mealsByDay} onRemove={handleRemove} />
+            <WeekGrid
+              weekDays={weekDays}
+              mealsByDay={mealsByDay}
+              onRemove={handleRemove}
+              nutritionByDay={nutritionByDay}
+              nutritionTargets={nutritionSummary?.targets}
+              isNutritionLoading={isNutritionLoading}
+              nutritionError={nutritionError}
+              onNutritionRetry={refreshNutritionSummary}
+            />
           </>
         )}
       </section>

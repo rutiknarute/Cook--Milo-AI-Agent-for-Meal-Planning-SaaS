@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Activity, Flame, RefreshCw, Sparkles, TriangleAlert } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
-import { api, type NutritionEstimate } from '@/lib/api'
+import { api, type MealSource, type NutritionEstimate } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -18,6 +18,7 @@ interface NutritionDialogProps {
   mealId: number
   name: string
   diets?: string[]
+  source?: MealSource
   image?: string
   compact?: boolean
 }
@@ -103,7 +104,7 @@ function NutritionDetails({ estimate }: { estimate: NutritionEstimate }) {
   )
 }
 
-export function NutritionDialog({ mealId, name, diets = [], image, compact = false }: NutritionDialogProps) {
+export function NutritionDialog({ mealId, name, diets = [], source, image, compact = false }: NutritionDialogProps) {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const [estimate, setEstimate] = useState<NutritionEstimate | null>(null)
@@ -119,7 +120,7 @@ export function NutritionDialog({ mealId, name, diets = [], image, compact = fal
     setIsLoading(true)
     setError(null)
     try {
-      const result = await api.getMealNutrition(user._id, { mealId, name, diets })
+      const result = await api.getMealNutrition(user._id, { mealId, name, diets, source })
       setEstimate(result)
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Could not estimate nutrition')
