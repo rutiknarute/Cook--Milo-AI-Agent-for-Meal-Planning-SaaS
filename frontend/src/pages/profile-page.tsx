@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CalendarDays, CircleUserRound, Crown, Settings2, ShieldCheck, UserRound } from 'lucide-react'
+import { Activity, CalendarDays, CircleUserRound, Crown, Ruler, Scale, Settings2, ShieldCheck, UserRound } from 'lucide-react'
 import { useAuth } from '@/context/auth-context'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -39,6 +39,20 @@ export function ProfilePage() {
               <div className="rounded-2xl bg-muted/60 p-4"><dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground"><CalendarDays className="size-4" />Joined</dt><dd className="mt-2 text-sm font-semibold">{formatDate(user.joinedAt)}</dd></div>
               <div className="rounded-2xl bg-muted/60 p-4 sm:col-span-2"><dt className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground"><ShieldCheck className="size-4" />Account status</dt><dd className="mt-2 text-sm font-semibold">Active username account</dd></div>
             </dl>
+
+            <div className="mt-5 border-t border-border pt-5">
+              <h3 className="flex items-center gap-2 text-sm font-semibold"><Activity className="size-4 text-primary" />Planning profile</h3>
+              {user.healthProfile ? (
+                <dl className="mt-3 grid grid-cols-3 gap-2">
+                  <div className="rounded-xl border border-border bg-background p-3 text-center"><dt className="text-xs text-muted-foreground">Age</dt><dd className="mt-1 font-semibold tabular-nums">{user.healthProfile.age}</dd></div>
+                  <div className="rounded-xl border border-border bg-background p-3 text-center"><dt className="flex items-center justify-center gap-1 text-xs text-muted-foreground"><Scale className="size-3" />Weight</dt><dd className="mt-1 font-semibold tabular-nums">{user.healthProfile.weight.value} {user.healthProfile.weight.unit}</dd></div>
+                  <div className="rounded-xl border border-border bg-background p-3 text-center"><dt className="flex items-center justify-center gap-1 text-xs text-muted-foreground"><Ruler className="size-3" />Height</dt><dd className="mt-1 font-semibold tabular-nums">{user.healthProfile.height.feet}′ {user.healthProfile.height.inches}″</dd></div>
+                </dl>
+              ) : (
+                <p className="mt-2 text-sm text-muted-foreground">This account was created before planning profiles were added.</p>
+              )}
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">These details stay in your account and are not medical guidance.</p>
+            </div>
           </CardContent>
         </Card>
 

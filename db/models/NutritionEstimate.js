@@ -4,6 +4,11 @@ const nutritionEstimateSchema = new mongoose.Schema(
   {
     lookupKey: { type: String, required: true, unique: true, index: true },
     mealId: Number,
+    source: {
+      type: String,
+      enum: ['spoonacular', 'themealdb', 'custom', 'ai'],
+      default: 'spoonacular'
+    },
     mealName: { type: String, required: true, trim: true, maxlength: 160 },
     servingDescription: { type: String, required: true, trim: true, maxlength: 120 },
     calories: { type: Number, required: true },

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Leaf } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { NutritionDialog } from '@/components/meal/nutrition-dialog'
+import type { MealSource } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 interface MealCardProps {
@@ -9,11 +10,12 @@ interface MealCardProps {
   name: string
   image?: string
   diets?: string[]
+  source?: MealSource
   footer?: ReactNode
   className?: string
 }
 
-export function MealCard({ mealId, name, image, diets = [], footer, className }: MealCardProps) {
+export function MealCard({ mealId, name, image, diets = [], source, footer, className }: MealCardProps) {
   return (
     <article
       className={cn(
@@ -37,6 +39,11 @@ export function MealCard({ mealId, name, image, diets = [], footer, className }:
           </div>
         )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/20 to-transparent" aria-hidden="true" />
+        {(source === 'spoonacular' || source === 'themealdb') && (
+          <Badge className="absolute left-3 top-3 bg-card/92 text-card-foreground shadow-sm backdrop-blur-sm hover:bg-card/92">
+            {source === 'themealdb' ? 'TheMealDB' : 'Spoonacular'}
+          </Badge>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
@@ -52,7 +59,7 @@ export function MealCard({ mealId, name, image, diets = [], footer, className }:
           </div>
         )}
 
-        {mealId && <NutritionDialog mealId={mealId} name={name} diets={diets} />}
+        {mealId && <NutritionDialog mealId={mealId} name={name} diets={diets} source={source} />}
 
         {footer && <div className="mt-auto pt-1">{footer}</div>}
       </div>

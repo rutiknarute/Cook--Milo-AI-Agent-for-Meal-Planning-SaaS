@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, LoaderCircle, Search, SearchX, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/context/auth-context'
-import { api, type SpoonacularResult } from '@/lib/api'
+import { api, type RecipeSearchResult } from '@/lib/api'
 import { MEAL_TYPE_LABELS, type MealType } from '@/lib/meal-types'
 import type { DAY_NAMES } from '@/lib/week'
 import { MealCard } from '@/components/meal/meal-card'
@@ -17,19 +17,20 @@ const CURRENT_WEEK = 1
 const QUICK_SEARCHES = ['High-protein dinner', 'Vegetarian bowls', 'Quick pasta', 'Fresh salads']
 
 interface ResultsGridProps {
-  results: SpoonacularResult[]
-  onAdd: (result: SpoonacularResult, day: (typeof DAY_NAMES)[number], mealType: MealType) => void
+  results: RecipeSearchResult[]
+  onAdd: (result: RecipeSearchResult, day: (typeof DAY_NAMES)[number], mealType: MealType) => void
 }
 
 function ResultsGrid({ results, onAdd }: ResultsGridProps) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       {results.map((result, index) => (
-        <div key={result.id} className="page-enter" style={{ animationDelay: `${index * 35}ms` }}>
+        <div key={`${result.source}:${result.id}`} className="page-enter" style={{ animationDelay: `${index * 35}ms` }}>
           <MealCard
             mealId={result.id}
             name={result.title}
             image={result.image}
+            source={result.source}
             footer={<AddToMealPlanDialog onSelect={(day, mealType) => onAdd(result, day, mealType)} />}
           />
         </div>
@@ -41,7 +42,7 @@ function ResultsGrid({ results, onAdd }: ResultsGridProps) {
 export function SearchPage() {
   const { user } = useAuth()
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<SpoonacularResult[] | null>(null)
+  const [results, setResults] = useState<RecipeSearchResult[] | null>(null)
   const [isSearching, setIsSearching] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [mealplanId, setMealplanId] = useState<string | undefined>(undefined)
@@ -80,7 +81,7 @@ export function SearchPage() {
   }
 
   async function handleAdd(
-    result: SpoonacularResult,
+    result: RecipeSearchResult,
     day: (typeof DAY_NAMES)[number],
     mealType: MealType,
   ) {
@@ -90,7 +91,15 @@ export function SearchPage() {
         userId: user._id,
         week: CURRENT_WEEK,
         mealplanId,
-        meal: { mealId: result.id, name: result.title, image: result.image, diets: [], day, mealType },
+        meal: {
+          mealId: result.id,
+          name: result.title,
+          image: result.image,
+          diets: [],
+          day,
+          mealType,
+          source: result.source,
+        },
       })
       setMealplanId(plan._id)
       toast.success(`Added “${result.title}” to ${day} ${MEAL_TYPE_LABELS[mealType].toLowerCase()}`)

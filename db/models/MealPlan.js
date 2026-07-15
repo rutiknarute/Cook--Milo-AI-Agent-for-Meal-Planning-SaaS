@@ -11,7 +11,7 @@ const mealSchema = new mongoose.Schema(
     mealType: { type: String, enum: ['breakfast', 'lunch', 'dinner'] },
     source: {
       type: String,
-      enum: ['spoonacular', 'custom', 'ai'],
+      enum: ['spoonacular', 'themealdb', 'custom', 'ai'],
       default: 'spoonacular'
     },
     description: { type: String, maxlength: 500 },

@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
 import { ChevronDown, Coffee, MoonStar, Plus, SunMedium, X } from 'lucide-react'
-import type { Meal } from '@/lib/api'
+import type { DailyNutritionSummary, Meal, WeeklyNutritionSummary } from '@/lib/api'
 import { MEAL_TYPE_LABELS, type MealType } from '@/lib/meal-types'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { NutritionDialog } from '@/components/meal/nutrition-dialog'
+import { DailyNutritionDialog } from '@/components/meal/daily-nutrition-dialog'
 
 const MEAL_SECTIONS = [
   { type: 'breakfast', icon: Coffee },
@@ -20,6 +21,11 @@ interface DayColumnProps {
   isToday?: boolean
   isMobileExpanded?: boolean
   onMobileToggle?: () => void
+  nutritionSummary?: DailyNutritionSummary
+  nutritionTargets?: WeeklyNutritionSummary['targets']
+  isNutritionLoading?: boolean
+  nutritionError?: string | null
+  onNutritionRetry?: () => void
 }
 
 export function DayColumn({
@@ -30,6 +36,11 @@ export function DayColumn({
   isToday,
   isMobileExpanded = false,
   onMobileToggle,
+  nutritionSummary,
+  nutritionTargets,
+  isNutritionLoading,
+  nutritionError,
+  onNutritionRetry,
 }: DayColumnProps) {
   const mobileContentId = `${dayName.toLowerCase()}-meal-sections`
   const mealCountLabel = meals.length === 1 ? '1 meal planned' : `${meals.length} meals planned`
@@ -41,35 +52,42 @@ export function DayColumn({
         isToday ? 'border-primary/40 ring-2 ring-primary/8' : 'border-border',
       )}
     >
-      <button
-        type="button"
-        onClick={onMobileToggle}
-        aria-expanded={isMobileExpanded}
-        aria-controls={mobileContentId}
-        className={cn(
-          'flex min-h-14 w-full items-center gap-3 rounded-xl px-1 text-left outline-none transition-colors hover:bg-secondary/45 focus-visible:ring-2 focus-visible:ring-ring sm:hidden',
-          isMobileExpanded && 'border-b border-border/80 pb-3',
-        )}
-      >
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            <span className="text-sm font-semibold tracking-tight text-foreground">{dayName}</span>
-            {isToday && <Badge className="min-h-5 px-2 py-0.5 text-[0.6rem]">Today</Badge>}
-          </span>
-          <span className="mt-1 block text-xs text-muted-foreground">
-            {dateLabel} · {mealCountLabel}
-          </span>
-        </span>
-        <span
-          className={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary transition-transform duration-200 motion-reduce:transition-none',
-            isMobileExpanded && 'rotate-180 bg-primary text-primary-foreground',
-          )}
-          aria-hidden="true"
+      <div className={cn('flex items-center gap-2 rounded-xl sm:hidden', isMobileExpanded && 'border-b border-border/80 pb-3')}>
+        <button
+          type="button"
+          onClick={onMobileToggle}
+          aria-expanded={isMobileExpanded}
+          aria-controls={mobileContentId}
+          className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-xl px-1 text-left outline-none transition-colors hover:bg-secondary/45 focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <ChevronDown className="size-4" />
-        </span>
-      </button>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2">
+              <span className="text-sm font-semibold tracking-tight text-foreground">{dayName}</span>
+              {isToday && <Badge className="min-h-5 px-2 py-0.5 text-[0.6rem]">Today</Badge>}
+            </span>
+            <span className="mt-1 block text-xs text-muted-foreground">
+              {dateLabel} · {mealCountLabel}
+            </span>
+          </span>
+          <span
+            className={cn(
+              'flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary transition-transform duration-200 motion-reduce:transition-none',
+              isMobileExpanded && 'rotate-180 bg-primary text-primary-foreground',
+            )}
+            aria-hidden="true"
+          >
+            <ChevronDown className="size-4" />
+          </span>
+        </button>
+        <DailyNutritionDialog
+          dayName={dayName}
+          summary={nutritionSummary}
+          targets={nutritionTargets}
+          isLoading={isNutritionLoading}
+          error={nutritionError}
+          onRetry={onNutritionRetry}
+        />
+      </div>
 
       <div className="hidden items-start justify-between gap-2 border-b border-border/80 pb-3 sm:flex">
         <div>
@@ -79,12 +97,14 @@ export function DayColumn({
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{dateLabel}</p>
         </div>
-        <span
-          className="flex size-7 items-center justify-center rounded-lg bg-muted text-xs font-semibold tabular-nums text-muted-foreground"
-          aria-label={`${meals.length} meals`}
-        >
-          {meals.length}
-        </span>
+        <DailyNutritionDialog
+          dayName={dayName}
+          summary={nutritionSummary}
+          targets={nutritionTargets}
+          isLoading={isNutritionLoading}
+          error={nutritionError}
+          onRetry={onNutritionRetry}
+        />
       </div>
 
       <div
@@ -132,6 +152,7 @@ export function DayColumn({
                           mealId={meal.mealId}
                           name={meal.name}
                           diets={meal.diets}
+                          source={meal.source}
                           image={meal.image}
                           compact
                         />
